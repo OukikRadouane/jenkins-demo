@@ -1,38 +1,54 @@
 pipeline {
     agent any
 
-    stages {
-        stage('Préparation') {
-            steps {
-                echo 'Début du pipeline'
-                bat 'echo Workspace : %WORKSPACE%'
-            }
+    environment {
+            APP_NAME = 'jenkins-demo'
+            VERSION  = "1.0.${env.BUILD_NUMBER}"
         }
 
+
+    stages {
         stage('Build') {
-            steps {
-                echo 'Étape de construction'
-                bat 'dir'
-            }
+          steps {
+              echo "Construction de ${APP_NAME} version ${VERSION}"
+              bat 'mvn clean package -DskipTests'
+          }
         }
 
         stage('Test') {
             steps {
-                echo 'Étape de test'
-                bat 'echo Tests OK'
+                bat 'mvn test'
             }
         }
+
+        stage('Archive') {
+                    steps {
+                        archiveArtifacts artifacts: 'target/*.jar', fingerprint: true
+                    }
+                }
+
+                stage('Deploy (simulé)') {
+                    when {
+                        branch 'main'
+                    }
+                    steps {
+                        bat '''
+                            if not exist deploy mkdir deploy
+                            copy target\\*.jar deploy\\
+                        '''
+                    }
+                }
     }
 
     post {
         always {
-            echo 'Pipeline terminé (succès ou échec)'
+            junit 'target/surefire-reports/*.xml'
         }
         success {
-            echo 'Bravo, tout s\'est bien passé !'
+            echo "Build ${env.BUILD_NUMBER} réussi — ${APP_NAME} ${VERSION}"
         }
         failure {
-            echo 'Le pipeline a échoué.'
+            echo "Build ${env.BUILD_NUMBER} échoué"
         }
     }
 }

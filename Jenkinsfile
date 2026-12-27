@@ -8,6 +8,8 @@ pipeline {
     }
 
     environment {
+        APP_NAME = 'jenkins-demo'
+        VERSION  = "1.0.${env.BUILD_NUMBER}"
         GITHUB_CREDENTIALS = credentials('github-token')
     }
 

@@ -1,6 +1,12 @@
 pipeline {
     agent any
 
+    parameters {
+        choice(name: 'ENVIRONNEMENT', choices: ['dev', 'staging', 'prod'], description: 'Environnement cible')
+        booleanParam(name: 'SKIP_TESTS', defaultValue: false, description: 'Sauter les tests')
+        string(name: 'VERSION_SUFFIX', defaultValue: 'local', description: 'Suffixe de version')
+    }
+
     environment {
             APP_NAME = 'jenkins-demo'
             VERSION  = "1.0.${env.BUILD_NUMBER}"
@@ -16,6 +22,7 @@ pipeline {
         }
 
         stage('Test') {
+            when { expression { !params.SKIP_TESTS } }
             steps {
                 bat 'mvn test'
             }
@@ -23,7 +30,7 @@ pipeline {
 
         stage('Archive') {
                     steps {
-                        archiveArtifacts artifacts: 'target/*.jar', fingerprint: true
+                        archiveArtifacts artifacts: "target/*.jar", fingerprint: true
                     }
                 }
 
@@ -32,6 +39,7 @@ pipeline {
                         branch 'main'
                     }
                     steps {
+                    echo "Déploiement vers ${params.ENVIRONNEMENT} — ${APP_NAME} ${VERSION}-${params.VERSION_SUFFIX}"
                         bat '''
                             if not exist deploy mkdir deploy
                             copy target\\*.jar deploy\\
